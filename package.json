@@ -1,0 +1,45 @@
+{
+  "name": "scenario-simulation-platform",
+  "version": "1.0.0",
+  "description": "A career reflection and competency insight tool with scenario-based simulations.",
+  "main": "backend/src/server.js",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "nodemon backend/src/server.js",
+    "seed": "node backend/src/utils/seedData.js"
+  },
+  "keywords": [
+    "simulation",
+    "competency",
+    "role-simulation",
+    "nodejs",
+    "express",
+    "mongodb"
+  ],
+  "author": "Antigravity",
+  "license": "ISC",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "ejs": "^3.1.9",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^7.6.3",
+    "openai": "^4.14.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "nodemonConfig": {
+    "ignore": [
+      "project_archive.zip",
+      "brain/*",
+      "node_modules",
+      "frontend/public/js/main.js"
+    ],
+    "delay": "1500"
+  }
+}

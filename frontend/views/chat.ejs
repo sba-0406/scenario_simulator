@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leadership Dojo | Immersive Simulation</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <style>
+        :root {
+            --bg-dark: #030712;
+            --glass-panel: rgba(17, 24, 39, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --neon-accent: #6366f1;
+            --neon-danger: #f43f5e;
+            --neon-success: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(244, 63, 94, 0.1) 0%, transparent 20%);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Glassmorphism Utilities */
+        .glass {
+            background: var(--glass-panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+        }
+
+        /* Header */
+        .header {
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 10;
+        }
+
+        .brand {
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .live-badge {
+            font-size: 0.7em;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--neon-success);
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        /* Main Grid */
+        .arena-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr 320px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* Left Panel: Persona Profile */
+        .panel-left {
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border-right: 1px solid var(--glass-border);
+        }
+
+        .avatar-container {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+        }
+
+        .avatar-img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4f46e5, #9333ea);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.3);
+            border: 3px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mood-ring {
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            border: 2px dashed var(--neon-danger);
+            animation: spin 10s linear infinite;
+            opacity: 0.7;
+        }
+
+        .persona-info h2 {
+            margin: 0;
+            font-size: 1.5em;
+            text-align: center;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .persona-role {
+            text-align: center;
+            color: var(--neon-accent);
+            font-size: 0.9em;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .context-card {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            line-height: 1.6;
+            color: var(--text-muted);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Center Panel: Chat */
+        .panel-center {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-feed {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .msg {
+            max-width: 75%;
+            padding: 16px 22px;
+            border-radius: 20px;
+            font-size: 1em;
+            line-height: 1.6;
+            position: relative;
+            animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .msg.ai {
+            align-self: flex-start;
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9));
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom-left-radius: 4px;
+            color: #e2e8f0;
+        }
+
+        .msg.ai::before {
+            content: '';
+            position: absolute;
+            left: -4px;
+            top: 20px;
+            height: 15px;
+            width: 4px;
+            background: var(--neon-danger);
+            border-radius: 2px;
+            box-shadow: 0 0 10px var(--neon-danger);
+        }
+
+        .msg.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: white;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 5px 20px rgba(79, 70, 229, 0.3);
+        }
+
+        .input-zone {
+            padding: 25px;
+            background: var(--glass-panel);
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            gap: 15px;
+            z-index: 20;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 16px 20px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--neon-accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .send-btn {
+            background: var(--neon-accent);
+            color: white;
+            border: none;
+            width: 55px;
+            height: 55px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            transition: transform 0.2s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            background: #4f46e5;
+        }
+
+        /* Right Panel: Analytics HUD */
+        .panel-right {
+            border-left: 1px solid var(--glass-border);
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud-header {
+            padding: 20px;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .metrics-container {
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .metric-group {
+            position: relative;
+        }
+
+        .metric-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            color: #cbd5e1;
+        }
+
+        .metric-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+        }
+
+        .bar-bg {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: var(--neon-success);
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+
+        .bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 10px white;
+        }
+
+        .ai-insight-box {
+            margin-top: auto;
+            padding: 25px;
+            background: rgba(99, 102, 241, 0.05);
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .insight-text {
+            color: #a5b4fc;
+            font-size: 0.95em;
+            line-height: 1.6;
+            font-style: italic;
+        }
+
+        /* Loading */
+        .typing {
+            display: flex;
+            gap: 5px;
+            padding: 10px 15px;
+            opacity: 0.5;
+            font-style: italic;
+            font-size: 0.9em;
+            color: var(--text-muted);
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.5;
+            }
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="glass">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="brand">
+            <span style="font-size: 1.5em;">🥋</span> DOJO <span style="opacity: 0.5;">//</span> SIMULATION
+        </div>
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <div class="live-badge">● Live Session</div>
+            <button onclick="window.location.href='/dashboard'"
+                style="background:none; border:1px solid #334155; color:#94a3b8; padding:8px 16px; border-radius:6px; cursor:pointer; transition:0.2s;">Exit</button>
+        </div>
+    </header>
+
+    <div class="arena-grid">
+        <!-- LEFT: Persona -->
+        <aside class="panel-left glass">
+            <div class="avatar-container">
+                <div class="mood-ring"></div>
+                <div class="avatar-img" id="personaInitials">?</div>
+            </div>
+            <div class="persona-info">
+                <h2 id="personaName">Loading...</h2>
+                <div class="persona-role" id="personaRole">Initializing...</div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <label
+                    style="color:var(--text-muted); font-size:0.75em; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:8px;">Current
+                    Mood</label>
+                <div style="display:flex; align-items:center; gap:10px; font-size:1.1em; color:var(--text-main);">
+                    <span id="personaMoodIcon">😐</span>
+                    <span id="personaMoodText">Neutral</span>
+                </div>
+            </div>
+
+            <div class="context-card" id="personaContext">
+                Loading secure context...
+            </div>
+        </aside>
+
+        <!-- CENTER: Chat -->
+        <main class="panel-center">
+            <div class="chat-feed" id="messagesList">
+                <!-- Messages Injected Here -->
+            </div>
+
+            <div class="typing" id="typingIndicator" style="display: none;">
+                <span class="animate__animated animate__flash animate__infinite">typing...</span>
+            </div>
+
+            <div class="input-zone">
+                <input type="text" id="chatInput" placeholder="Type your response..." autocomplete="off">
+                <button class="send-btn" onclick="sendUserMessage()">➤</button>
+            </div>
+        </main>
+
+        <!-- RIGHT: HUD -->
+        <aside class="panel-right glass">
+            <div class="hud-header">Real-Time Analytics</div>
+
+            <div class="metrics-container">
+                <div class="metric-group">
+                    <div class="metric-label">
+                        <span>Empathy</span>
+                        <span class="metric-val" id="empathyScore">0%</span>
+                    </div>
+                    <div class="bar-bg">
+                        <div class="bar-fill" id="empathyBar" style="background: var(--neon-accent);"></div>
+                    </div>
+                </div>
+
+                <div class="metric-group">
+                    <div class="metric-label">
+                        <span>Professionalism</span>
+                        <span class="metric-val" id="proScore">0%</span>
+                    </div>
+                    <div class="bar-bg">
+                        <div class="bar-fill" id="proBar" style="background: var(--neon-success);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ai-insight-box">
+                <div style="font-size:0.8em; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">AI
+                    Coach Insight</div>
+                <div class="insight-text" id="aiInsight">
+                    "Waiting for your first move..."
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // Use a self-executing function to avoid global scope pollution if loaded multiple times
+        (function () {
+            const sessionId = '<%= sessionId %>';
+            const chatInput = document.getElementById('chatInput');
+
+            // Load Sounds (Optional)
+            const msgSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-small.mp3');
+
+            document.addEventListener('DOMContentLoaded', loadSession);
+
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendUserMessage();
+            });
+
+            async function loadSession() {
+                try {
+                    const res = await fetch(`/api/chat/${sessionId}`, { credentials: 'include' });
+                    const data = await res.json();
+                    if (data.success) {
+                        const session = data.data;
+                        renderPersona(session.persona);
+                        session.messages.forEach(msg => renderMessage(msg));
+                        scrollToBottom();
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            function renderPersona(persona) {
+                document.getElementById('personaName').textContent = persona.name;
+                document.getElementById('personaRole').textContent = persona.role;
+                document.getElementById('personaInitials').textContent = persona.name.charAt(0);
+                document.getElementById('personaContext').textContent = persona.instructions;
+
+                // Mood Logic
+                const moodMap = { 'Frustrated': '😠', 'Happy': '😊', 'Angry': '😡', 'Confused': '😕', 'Panicked': '😱' };
+                const icon = moodMap[persona.mood] || '😐';
+                document.getElementById('personaMoodIcon').textContent = icon;
+                document.getElementById('personaMoodText').textContent = persona.mood;
+
+                // Color Shift based on Mood
+                const ring = document.querySelector('.mood-ring');
+                if (persona.mood === 'Angry' || persona.mood === 'Frustrated') {
+                    ring.style.borderColor = 'var(--neon-danger)';
+                    ring.style.animationDuration = '2s'; // Fast spin
+                } else {
+                    ring.style.borderColor = 'var(--neon-success)';
+                    ring.style.animationDuration = '10s'; // Slow spin
+                }
+            }
+
+            function renderMessage(msg) {
+                const div = document.createElement('div');
+                div.className = `msg ${msg.sender}`;
+                div.textContent = msg.text;
+                document.getElementById('messagesList').appendChild(div);
+                msgSound.play().catch(e => { }); // Play sound if allowed
+            }
+
+            // Expose function globally for the button click
+            window.sendUserMessage = async function () {
+                const text = chatInput.value.trim();
+                if (!text) return;
+
+                renderMessage({ sender: 'user', text });
+                chatInput.value = '';
+                scrollToBottom();
+
+                const typing = document.getElementById('typingIndicator');
+                typing.style.display = 'flex';
+
+                try {
+                    const res = await fetch('/api/chat/message', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId, message: text }),
+                        credentials: 'include'
+                    });
+
+                    const data = await res.json();
+                    if (data.success) {
+                        typing.style.display = 'none';
+                        renderMessage({ sender: 'ai', text: data.data.message });
+                        updateAnalytics(data.data.analysis);
+                        scrollToBottom();
+                    }
+                } catch (err) {
+                    typing.style.display = 'none';
+                }
+            };
+
+            function updateAnalytics(analysis) {
+                if (!analysis) return;
+                const empathy = analysis.empathy || 0;
+                const pro = analysis.professionalism || 0;
+
+                document.getElementById('empathyScore').textContent = `${empathy}%`;
+                document.getElementById('empathyBar').style.width = `${empathy}%`;
+
+                document.getElementById('proScore').textContent = `${pro}%`;
+                document.getElementById('proBar').style.width = `${pro}%`;
+
+                if (analysis.notes) {
+                    const insight = document.getElementById('aiInsight');
+                    insight.style.opacity = 0;
+                    setTimeout(() => {
+                        insight.textContent = `"${analysis.notes}"`;
+                        insight.style.opacity = 1;
+                    }, 300);
+                }
+            }
+
+            function scrollToBottom() {
+                const list = document.getElementById('messagesList');
+                list.scrollTop = list.scrollHeight;
+            }
+        })();
+    </script>
+</body>
+
+</html>

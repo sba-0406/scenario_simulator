@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Report</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="navbar">
+        <h2>SimPlatform</h2>
+        <div id="nav-links">
+            <!-- Navbar built via main.js -->
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Competency Analysis</h1>
+
+        <div class="grid-2" style="margin-bottom: 30px;">
+            <div class="card stat-card">
+                <p>Simulations Completed</p>
+                <div class="stat-value" id="stat-total">0</div>
+            </div>
+            <div class="card stat-card">
+                <p>Average Score</p>
+                <div class="stat-value" id="stat-score"
+                    style="background: linear-gradient(to bottom, #6366f1, #8b5cf6); -webkit-background-clip: text; background-clip: text;">
+                    0%</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 30px;">
+            <h2 style="text-align: center; margin-bottom: 20px;">Skill Radar</h2>
+            <div style="max-width: 500px; margin: 0 auto; min-height: 300px;">
+                <canvas id="skillChart"></canvas>
+            </div>
+        </div>
+
+        <div id="manager-section" style="display:none; margin-bottom: 40px;">
+            <h2>Team Reports (Shared with you)</h2>
+            <div id="shared-list"></div>
+        </div>
+
+        <h2>Performance History</h2>
+        <div id="history-list">
+            <p>Loading your career journey...</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let myRadarChart = null;
+
+        function renderChart(history) {
+            const ctx = document.getElementById('skillChart').getContext('2d');
+
+            const scores = {};
+            if (!history || history.length === 0) {
+                // Default empty state for chart
+                scores["No Data"] = { observed: 0, total: 1 };
+            } else {
+                history.forEach(h => {
+                    h.competencyScores.forEach(c => {
+                        if (!scores[c.competency]) scores[c.competency] = { observed: 0, total: 0 };
+                        scores[c.competency].total++;
+                        if (c.status === 'Observed') scores[c.competency].observed++;
+                    });
+                });
+            }
+
+            const labels = Object.keys(scores);
+            const dataValues = labels.map(l => (scores[l].observed / scores[l].total) * 100);
+
+            if (myRadarChart) myRadarChart.destroy();
+
+            myRadarChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Skill Proficiency (%)',
+                        data: dataValues,
+                        backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                        borderColor: '#6366f1',
+                        pointBackgroundColor: '#8b5cf6',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { display: false },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                            pointLabels: { color: '#94a3b8', font: { size: 14 } }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        async function shareReport(id) {
+            const email = prompt("Enter Manager's Email to share with:");
+            if (!email) return;
+
+            try {
+                const res = await fetch(`/api/simulation/${id}/share`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ managerEmail: email }),
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (data.success) alert("Shared successfully!");
+                else alert(data.error);
+            } catch (e) {
+                alert("Error sharing");
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 1. Fetch Personal History
+            try {
+                const res = await fetch('/api/reports/me', { credentials: 'include' });
+                const data = await res.json();
+                const list = document.getElementById('history-list');
+
+                if (data.success) {
+                    const stats = data.data.stats;
+                    const avgScore = data.data.history.length > 0
+                        ? Math.round(data.data.history.reduce((sum, h) => sum + (h.totalScore || 0), 0) / data.data.history.length)
+                        : 0;
+                    document.getElementById('stat-total').innerText = stats.totalSimulations;
+                    document.getElementById('stat-score').innerText = avgScore + '%';
+
+                    renderChart(data.data.history);
+                    list.innerHTML = '';
+
+                    if (data.data.history.length === 0) {
+                        list.innerHTML = '<div class="card"><p style="text-align:center; color:var(--text-muted);">No simulations yet. Visit the dashboard to start!</p></div>';
+                    }
+
+                    data.data.history.forEach(h => {
+                        const div = document.createElement('div');
+                        div.className = 'card';
+                        div.style.marginBottom = '20px';
+
+                        // Build competency badges with scores
+                        let compHtml = '';
+                        h.competencyScores.forEach(c => {
+                            const badgeClass = c.status === 'Observed' ? 'badge-success' : (c.status === 'Partial' ? 'badge-warning' : 'badge-danger');
+                            const scoreDisplay = c.score ? ` (${c.score}/10)` : '';
+                            compHtml += `<span class="badge ${badgeClass}" style="margin-right:5px; margin-bottom:5px;">${c.competency}${scoreDisplay}</span>`;
+                        });
+
+                        // Build stage breakdown
+                        let stageHtml = '';
+                        if (h.stageResponses && h.stageResponses.length > 0) {
+                            stageHtml = '<details style="margin-top:15px; padding:10px; background:rgba(255,255,255,0.02); border-radius:8px;"><summary style="cursor:pointer; font-weight:600;">Stage Breakdown</summary>';
+                            h.stageResponses.forEach((s, idx) => {
+                                const percentage = s.maxScore > 0 ? Math.round((s.scoreEarned / s.maxScore) * 100) : 0;
+                                const scoreColor = percentage >= 70 ? '#10b981' : (percentage >= 50 ? '#f59e0b' : '#ef4444');
+
+                                // Determine scoring method
+                                let methodBadge = '';
+                                if (s.type === 'text' && s.aiReasoning) {
+                                    const confPercent = Math.round((s.aiReasoning.confidence || 0) * 100);
+                                    const confColor = confPercent >= 75 ? '#10b981' : '#f59e0b';
+                                    methodBadge = `<span class="badge" style="background:${confColor}; font-size:0.75em; margin-left:8px;">AI ${confPercent}%</span>`;
+                                } else if (s.type === 'mcq' || s.type === 'ranking') {
+                                    methodBadge = '<span class="badge" style="background:#6366f1; font-size:0.75em; margin-left:8px;">Rule-Based</span>';
+                                }
+
+                                stageHtml += `<div style="margin-top:8px; padding:8px; border-left:3px solid ${scoreColor};">
+                                    <strong>Stage ${idx + 1} (${s.type.toUpperCase()}):</strong> ${s.scoreEarned}/${s.maxScore} pts (${percentage}%) ${methodBadge}`;
+
+                                // Add AI evidence if available
+                                if (s.aiReasoning && s.aiReasoning.evidence && s.aiReasoning.evidence.length > 0) {
+                                    stageHtml += '<div style="margin-top:6px; padding:6px; background:rgba(0,0,0,0.2); border-radius:4px; font-size:0.85em;">';
+                                    stageHtml += '<strong>Evidence:</strong><ul style="margin:4px 0; padding-left:20px;">';
+                                    s.aiReasoning.evidence.forEach(ev => {
+                                        stageHtml += `<li>"${ev}"</li>`;
+                                    });
+                                    stageHtml += '</ul></div>';
+                                }
+
+                                stageHtml += '</div>';
+                            });
+                            stageHtml += '</details>';
+                        }
+
+                        const aiSourceHtml = h.aiMetadata ? `<span style="font-size:0.7em; color:var(--text-muted); opacity:0.8; margin-left:10px;">📡 via ${h.aiMetadata.model}</span>` : '';
+
+                        div.innerHTML = `
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <h3 style="display:inline-block;">${h.scenario ? h.scenario.title : 'Simulation Result'}</h3>
+                                    ${aiSourceHtml}
+                                </div>
+                                <div>
+                                    <span class="badge" style="background:var(--primary-color); margin-right:10px; font-size:1.1em;">${h.totalScore || 0}/100</span>
+                                    <button onclick="shareReport('${h._id}')" class="btn btn-secondary" style="font-size:11px; padding: 6px 12px;">Share</button>
+                                </div>
+                            </div>
+                            <p style="font-size: 0.85em; color: var(--text-muted); margin-bottom: 15px;">${new Date(h.completedAt).toLocaleDateString()}</p>
+                            <div style="margin: 10px 0;">
+                                <div style="margin-top: 8px;">${compHtml}</div>
+                            </div>
+                            ${stageHtml}
+                            <div class="ai-feedback-box" style="margin-top:15px; border-top: 1px solid rgba(255,255,255,0.05); padding-top:10px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                                    <strong>AI Deep Insights:</strong>
+                                    ${h.aiMetadata ? `<span style="font-size:0.7em; color:#10b981;">● ${h.aiMetadata.status}</span>` : ''}
+                                </div>
+                                ${h.aiFeedback}
+                            </div>
+                        `;
+                        list.appendChild(div);
+                    });
+                } else {
+                    list.innerHTML = `<p style="color:var(--danger)">Error: ${data.error}</p>`;
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('history-list').innerHTML = '<p style="color:var(--danger)">Failed to load history.</p>';
+            }
+
+            // 2. Fetch Shared Reports (for Managers)
+            try {
+                const sharedRes = await fetch('/api/reports/shared', { credentials: 'include' });
+                if (sharedRes.ok) {
+                    const sharedData = await sharedRes.json();
+                    if (sharedData.success && sharedData.data.length > 0) {
+                        const managerSection = document.getElementById('manager-section');
+                        const sharedList = document.getElementById('shared-list');
+                        managerSection.style.display = 'block';
+
+                        sharedData.data.forEach(h => {
+                            const div = document.createElement('div');
+                            div.className = 'card';
+                            div.style.marginBottom = '20px';
+                            div.style.border = '1px solid var(--primary-color)';
+                            div.innerHTML = `
+                                <h3>${h.user.name}'s Performance</h3>
+                                <p style="color:var(--text-muted); font-size: 0.9em; margin-bottom:10px;">Employee: ${h.user.email}</p>
+                                <div class="ai-feedback-box">${h.aiFeedback}</div>
+                            `;
+                            sharedList.appendChild(div);
+                        });
+                    }
+                }
+            } catch (e) {
+                console.warn('Manager data not accessible or not a manager role.');
+            }
+        });
+    </script>
+    <script src="/js/main.js"></script>
+</body>
+
+</html>
