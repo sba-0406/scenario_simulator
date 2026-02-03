@@ -56,23 +56,34 @@
 
         function renderChart(history) {
             const ctx = document.getElementById('skillChart').getContext('2d');
-
             const scores = {};
+
             if (!history || history.length === 0) {
                 // Default empty state for chart
-                scores["No Data"] = { observed: 0, total: 1 };
+                scores["No Data"] = { sum: 0, count: 1 };
             } else {
                 history.forEach(h => {
-                    h.competencyScores.forEach(c => {
-                        if (!scores[c.competency]) scores[c.competency] = { observed: 0, total: 0 };
-                        scores[c.competency].total++;
-                        if (c.status === 'Observed') scores[c.competency].observed++;
-                    });
+                    if (h.competencyScores && Array.isArray(h.competencyScores)) {
+                        // Standard Simulation
+                        h.competencyScores.forEach(c => {
+                            if (!scores[c.competency]) scores[c.competency] = { sum: 0, count: 0 };
+                            scores[c.competency].count++;
+                            if (c.status === 'Observed') scores[c.competency].sum += 100;
+                            else if (c.status === 'Partial') scores[c.competency].sum += 50;
+                        });
+                    } else if (h.finalReport && h.finalReport.competencyScores) {
+                        // Dojo Session
+                        Object.entries(h.finalReport.competencyScores).forEach(([name, val]) => {
+                            if (!scores[name]) scores[name] = { sum: 0, count: 0 };
+                            scores[name].count++;
+                            scores[name].sum += val;
+                        });
+                    }
                 });
             }
 
             const labels = Object.keys(scores);
-            const dataValues = labels.map(l => (scores[l].observed / scores[l].total) * 100);
+            const dataValues = labels.map(l => scores[l].count > 0 ? (scores[l].sum / scores[l].count) : 0);
 
             if (myRadarChart) myRadarChart.destroy();
 
@@ -133,9 +144,18 @@
 
                 if (data.success) {
                     const stats = data.data.stats;
-                    const avgScore = data.data.history.length > 0
-                        ? Math.round(data.data.history.reduce((sum, h) => sum + (h.totalScore || 0), 0) / data.data.history.length)
-                        : 0;
+                    const totalWeightedScore = data.data.history.reduce((sum, h) => {
+                        if (h.totalScore) return sum + h.totalScore;
+                        if (h.finalReport) {
+                            const scoresMap = h.finalReport.competencyScores || {};
+                            const vals = Object.values(scoresMap);
+                            const avgVal = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+                            return sum + avgVal;
+                        }
+                        return sum;
+                    }, 0);
+                    const avgScore = data.data.history.length > 0 ? Math.round(totalWeightedScore / data.data.history.length) : 0;
+
                     document.getElementById('stat-total').innerText = stats.totalSimulations;
                     document.getElementById('stat-score').innerText = avgScore + '%';
 
@@ -151,76 +171,93 @@
                         div.className = 'card';
                         div.style.marginBottom = '20px';
 
-                        // Build competency badges with scores
-                        let compHtml = '';
-                        h.competencyScores.forEach(c => {
-                            const badgeClass = c.status === 'Observed' ? 'badge-success' : (c.status === 'Partial' ? 'badge-warning' : 'badge-danger');
-                            const scoreDisplay = c.score ? ` (${c.score}/10)` : '';
-                            compHtml += `<span class="badge ${badgeClass}" style="margin-right:5px; margin-bottom:5px;">${c.competency}${scoreDisplay}</span>`;
-                        });
-
-                        // Build stage breakdown
-                        let stageHtml = '';
-                        if (h.stageResponses && h.stageResponses.length > 0) {
-                            stageHtml = '<details style="margin-top:15px; padding:10px; background:rgba(255,255,255,0.02); border-radius:8px;"><summary style="cursor:pointer; font-weight:600;">Stage Breakdown</summary>';
-                            h.stageResponses.forEach((s, idx) => {
-                                const percentage = s.maxScore > 0 ? Math.round((s.scoreEarned / s.maxScore) * 100) : 0;
-                                const scoreColor = percentage >= 70 ? '#10b981' : (percentage >= 50 ? '#f59e0b' : '#ef4444');
-
-                                // Determine scoring method
-                                let methodBadge = '';
-                                if (s.type === 'text' && s.aiReasoning) {
-                                    const confPercent = Math.round((s.aiReasoning.confidence || 0) * 100);
-                                    const confColor = confPercent >= 75 ? '#10b981' : '#f59e0b';
-                                    methodBadge = `<span class="badge" style="background:${confColor}; font-size:0.75em; margin-left:8px;">AI ${confPercent}%</span>`;
-                                } else if (s.type === 'mcq' || s.type === 'ranking') {
-                                    methodBadge = '<span class="badge" style="background:#6366f1; font-size:0.75em; margin-left:8px;">Rule-Based</span>';
-                                }
-
-                                stageHtml += `<div style="margin-top:8px; padding:8px; border-left:3px solid ${scoreColor};">
-                                    <strong>Stage ${idx + 1} (${s.type.toUpperCase()}):</strong> ${s.scoreEarned}/${s.maxScore} pts (${percentage}%) ${methodBadge}`;
-
-                                // Add AI evidence if available
-                                if (s.aiReasoning && s.aiReasoning.evidence && s.aiReasoning.evidence.length > 0) {
-                                    stageHtml += '<div style="margin-top:6px; padding:6px; background:rgba(0,0,0,0.2); border-radius:4px; font-size:0.85em;">';
-                                    stageHtml += '<strong>Evidence:</strong><ul style="margin:4px 0; padding-left:20px;">';
-                                    s.aiReasoning.evidence.forEach(ev => {
-                                        stageHtml += `<li>"${ev}"</li>`;
-                                    });
-                                    stageHtml += '</ul></div>';
-                                }
-
-                                stageHtml += '</div>';
+                        if (h.finalReport) {
+                            // --- RENDER DOJO SESSION ---
+                            const report = h.finalReport || {};
+                            let compHtml = '';
+                            const compScores = report.competencyScores || {};
+                            Object.entries(compScores).forEach(([name, val]) => {
+                                const badgeClass = val >= 80 ? 'badge-success' : (val >= 60 ? 'badge-warning' : 'badge-danger');
+                                compHtml += `<span class="badge ${badgeClass}" style="margin-right:5px; margin-bottom:5px;">${name} (${val})</span>`;
                             });
-                            stageHtml += '</details>';
+
+                            let scenarioHtml = '<div style="margin-top:15px; display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">';
+                            const sceneResults = report.scenarioResults || [];
+                            sceneResults.forEach((s, i) => {
+                                const statusColor = (s && s.status === 'success') ? '#10b981' : '#ef4444';
+                                scenarioHtml += `
+                                    <div style="background:rgba(255,255,255,0.03); padding:10px; border-radius:8px; border-left:3px solid ${statusColor};">
+                                        <div style="font-size:0.7em; color:var(--text-muted);">SCENARIO ${i + 1}</div>
+                                        <div style="font-weight:600; font-size:0.9em;">${(s && s.name) || 'Unknown'}</div>
+                                        <div style="font-size:0.8em; color:${statusColor};">${(s && s.status || 'pending').toUpperCase()}</div>
+                                    </div>`;
+                            });
+                            scenarioHtml += '</div>';
+
+                            div.innerHTML = `
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <h3 style="display:inline-block; color:var(--primary-color);">🥋 Dojo: ${report.roleAssessed} Journey</h3>
+                                        <span class="badge badge-success" style="margin-left:10px;">PRO JOURNEY</span>
+                                    </div>
+                                    <div>
+                                        <span class="badge" style="background:#6366f1; margin-right:10px; font-size:1.4em; padding: 10px 20px;">GRADE: ${report.overallGrade}</span>
+                                    </div>
+                                </div>
+                                <p style="font-size: 0.85em; color: var(--text-muted); margin-bottom: 15px;">${new Date(h.completedAt || h.createdAt).toLocaleDateString()}</p>
+                                
+                                <div style="margin: 15px 0;">
+                                    <strong>Competency Breakdown:</strong>
+                                    <div style="margin-top: 8px;">${compHtml}</div>
+                                </div>
+
+                                ${scenarioHtml}
+
+                                <div class="ai-feedback-box" style="margin-top:15px;">
+                                    <strong>Career Insights & Recommendations:</strong><br>
+                                    <p style="margin-top:5px; color:#cbd5e1;">${report.recommendation || 'N/A'}</p>
+                                    <div style="margin-top:10px; font-size:0.9em;">
+                                        <span style="color:#10b981;">✔ Strengths:</span> ${(report.gapAnalysis && report.gapAnalysis.strengths || []).join(', ') || 'None identified'}<br>
+                                        <span style="color:#ef4444;">⚠ Focus Areas:</span> ${(report.gapAnalysis && report.gapAnalysis.improvements || []).join(', ') || 'N/A'}
+                                    </div>
+                                </div>
+                            `;
+                        } else {
+                            // --- RENDER STANDARD SIMULATION ---
+                            let compHtml = '';
+                            const cScores = h.competencyScores || [];
+                            cScores.forEach(c => {
+                                const badgeClass = c.status === 'Observed' ? 'badge-success' : (c.status === 'Partial' ? 'badge-warning' : 'badge-danger');
+                                const scoreDisplay = c.score ? ` (${c.score}/10)` : '';
+                                compHtml += `<span class="badge ${badgeClass}" style="margin-right:5px; margin-bottom:5px;">${c.competency}${scoreDisplay}</span>`;
+                            });
+
+                            let stageHtml = '';
+                            if (h.stageResponses && h.stageResponses.length > 0) {
+                                stageHtml = '<details style="margin-top:15px; padding:10px; background:rgba(255,255,255,0.02); border-radius:8px;"><summary style="cursor:pointer; font-weight:600;">Stage Breakdown</summary>';
+                                h.stageResponses.forEach((s, idx) => {
+                                    const percentage = s.maxScore > 0 ? Math.round((s.scoreEarned / s.maxScore) * 100) : 0;
+                                    const scoreColor = percentage >= 70 ? '#10b981' : (percentage >= 50 ? '#f59e0b' : '#ef4444');
+                                    let methodBadge = s.type === 'text' ? '<span class="badge" style="background:#10b981; font-size:0.75em; margin-left:8px;">AI Evaluated</span>' : '<span class="badge" style="background:#6366f1; font-size:0.75em; margin-left:8px;">Logic Based</span>';
+
+                                    stageHtml += `<div style="margin-top:8px; padding:8px; border-left:3px solid ${scoreColor};">
+                                        <strong>Stage ${idx + 1}:</strong> ${s.scoreEarned}/${s.maxScore} pts (${percentage}%) ${methodBadge}
+                                    </div>`;
+                                });
+                                stageHtml += '</details>';
+                            }
+
+                            div.innerHTML = `
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <h3>${h.scenario ? h.scenario.title : 'Simulation Result'}</h3>
+                                    <span class="badge" style="background:var(--primary-color); font-size:1.1em;">${h.totalScore || 0}/100</span>
+                                </div>
+                                <p style="font-size: 0.85em; color: var(--text-muted); margin-bottom: 15px;">${new Date(h.completedAt || h.createdAt).toLocaleDateString()}</p>
+                                <div style="margin: 10px 0;">${compHtml}</div>
+                                ${stageHtml}
+                                <div class="ai-feedback-box">${h.aiFeedback}</div>
+                            `;
                         }
-
-                        const aiSourceHtml = h.aiMetadata ? `<span style="font-size:0.7em; color:var(--text-muted); opacity:0.8; margin-left:10px;">📡 via ${h.aiMetadata.model}</span>` : '';
-
-                        div.innerHTML = `
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <h3 style="display:inline-block;">${h.scenario ? h.scenario.title : 'Simulation Result'}</h3>
-                                    ${aiSourceHtml}
-                                </div>
-                                <div>
-                                    <span class="badge" style="background:var(--primary-color); margin-right:10px; font-size:1.1em;">${h.totalScore || 0}/100</span>
-                                    <button onclick="shareReport('${h._id}')" class="btn btn-secondary" style="font-size:11px; padding: 6px 12px;">Share</button>
-                                </div>
-                            </div>
-                            <p style="font-size: 0.85em; color: var(--text-muted); margin-bottom: 15px;">${new Date(h.completedAt).toLocaleDateString()}</p>
-                            <div style="margin: 10px 0;">
-                                <div style="margin-top: 8px;">${compHtml}</div>
-                            </div>
-                            ${stageHtml}
-                            <div class="ai-feedback-box" style="margin-top:15px; border-top: 1px solid rgba(255,255,255,0.05); padding-top:10px;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-                                    <strong>AI Deep Insights:</strong>
-                                    ${h.aiMetadata ? `<span style="font-size:0.7em; color:#10b981;">● ${h.aiMetadata.status}</span>` : ''}
-                                </div>
-                                ${h.aiFeedback}
-                            </div>
-                        `;
                         list.appendChild(div);
                     });
                 } else {

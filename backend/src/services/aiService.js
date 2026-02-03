@@ -26,28 +26,49 @@ Transcript:
 
 const extractJSON = (text) => {
   try {
-    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || [null, text];
-    const candidate = jsonMatch[1].trim();
-    return JSON.parse(candidate);
-  } catch (err) {
+    // 1. Try to find JSON inside markdown blocks
+    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    let candidate = jsonMatch ? jsonMatch[1] : text;
+
+    // 2. STRIP COMMENTS: Smaller models (like 8B) love adding // comments inside JSON
+    // Strip // comments
+    candidate = candidate.replace(/\/\/.*$/gm, '');
+    // Strip /* */ comments
+    candidate = candidate.replace(/\/\*[\s\S]*?\*\//g, '');
+
+    candidate = candidate.trim();
+
+    // 3. Try parsing the cleaned candidate
     try {
-      const start = text.indexOf('{') !== -1 ? text.indexOf('{') : text.indexOf('[');
-      const end = text.lastIndexOf('}') !== -1 ? text.lastIndexOf('}') : text.lastIndexOf(']');
+      return JSON.parse(candidate);
+    } catch (parseErr) {
+      // 4. FALLBACK: Find the first { or [ and last } or ]
+      const start = candidate.indexOf('{') !== -1 ? candidate.indexOf('{') : candidate.indexOf('[');
+      const end = candidate.lastIndexOf('}') !== -1 ? candidate.lastIndexOf('}') : candidate.lastIndexOf(']');
       if (start !== -1 && end !== -1) {
-        return JSON.parse(text.substring(start, end + 1));
+        const sliced = candidate.substring(start, end + 1);
+        return JSON.parse(sliced);
       }
-    } catch (innerErr) {
-      console.error("[AI DEBUG] JSON Parse Failure. Text:", text);
-      throw new Error("Invalid AI Response Format");
+      throw parseErr;
     }
-    throw err;
+  } catch (err) {
+    console.error("[AI DEBUG] JSON Extraction Failed. Raw Text:", text);
+    throw new Error("Invalid AI Response Format");
   }
 };
 
 class GroqAIService {
   constructor(apiKey) {
     this.groq = new Groq({ apiKey });
-    this.models = ["llama-3.3-70b-versatile", "llama3-70b-8192", "mixtral-8x7b-32768"];
+    this.models = [
+      "llama-3.3-70b-versatile",
+      "llama-3.1-70b-versatile",
+      "llama3-70b-8192",
+      "mixtral-8x7b-32768",
+      "llama-3.1-8b-instant",
+      "llama3-8b-8192",
+      "gemma2-9b-it"
+    ];
     this.currentModelIndex = 0;
     this.activeModel = "None";
   }
@@ -64,8 +85,8 @@ class GroqAIService {
         this.activeModel = modelName;
         return response.choices[0].message.content;
       } catch (err) {
-        if (err.status === 429 || err.status === 401) throw err;
-        console.warn(`[AI SERVICE] Groq Model ${modelName} failed. Trying next...`);
+        if (err.status === 401) throw err; // Auth error = bad key
+        console.warn(`[AI SERVICE] Groq Model ${modelName} rate limited or failed. Trying next...`);
         this.currentModelIndex++;
       }
     }
@@ -94,8 +115,8 @@ class ClaudeAIService {
         this.activeModel = modelName;
         return response.content[0].text;
       } catch (err) {
-        if (err.status === 429 || err.status === 401) throw err;
-        console.warn(`[AI SERVICE] Claude Model ${modelName} failed. Trying next...`);
+        if (err.status === 401) throw err;
+        console.warn(`[AI SERVICE] Claude Model ${modelName} rate limited or failed. Trying next...`);
         this.currentModelIndex++;
       }
     }
@@ -121,8 +142,8 @@ class GeminiAIService {
         this.activeModel = modelName;
         return result.response.text();
       } catch (err) {
-        if (err.status === 429 || err.status === 401) throw err;
-        console.warn(`[AI SERVICE] Gemini Model ${modelName} failed. Trying next...`);
+        if (err.status === 401) throw err;
+        console.warn(`[AI SERVICE] Gemini Model ${modelName} rate limited or failed. Trying next...`);
         this.currentModelIndex++;
       }
     }
@@ -151,8 +172,8 @@ class OpenAI_AIService {
         this.activeModel = modelName;
         return response.choices[0].message.content;
       } catch (err) {
-        if (err.status === 429 || err.status === 401) throw err;
-        console.warn(`[AI SERVICE] OpenAI Model ${modelName} failed. Trying next...`);
+        if (err.status === 401) throw err;
+        console.warn(`[AI SERVICE] OpenAI Model ${modelName} rate limited or failed. Trying next...`);
         this.currentModelIndex++;
       }
     }
@@ -173,18 +194,39 @@ class SmartMockAIService {
     if (lower.includes('questions')) {
       return JSON.stringify({ questions: [{ text: "How do you handle the pressure?", confidence: 0.9 }] });
     }
-    if (lower.includes('options')) {
-      return JSON.stringify({ options: [{ text: "Proactive fix", reasoning: "Good", suggestedScore: 9 }] });
+    if (lower.includes('leadership approaches') || lower.includes('mcq options')) {
+      return JSON.stringify([
+        {
+          text: "I understand your perspective and want to collaborate on a solution.",
+          approach: "Relationship",
+          moodDelta: 10,
+          scores: { competency1: 85, competency2: 80, competency3: 75, competency4: 70, competency5: 80, competency6: 75 }
+        },
+        {
+          text: "Let's focus on the data and project milestones to resolve this efficiently.",
+          approach: "Results",
+          moodDelta: 5,
+          scores: { competency1: 70, competency2: 85, competency3: 80, competency4: 90, competency5: 75, competency6: 80 }
+        },
+        {
+          text: "We need to maintain professional standards and clear boundaries in this situation.",
+          approach: "Boundary",
+          moodDelta: 15,
+          scores: { competency1: 75, competency2: 70, competency3: 90, competency4: 80, competency5: 85, competency6: 90 }
+        }
+      ]);
     }
     return JSON.stringify({
+      competency1: 75,
+      competency2: 70,
+      competency3: 80,
+      competency4: 65,
+      competency5: 70,
+      competency6: 75,
       totalScore: 7,
-      reasoning: "Evaluation based on professional standards.",
+      reasoning: "Mock evaluation.",
       confidence: 0.8,
-      evidence: ["Professional judgment applied."],
-      breakdown: [],
-      scores: [
-        { competency: "Professionalism", score: 7, evidence: "Maintained a constructive tone." }
-      ],
+      evidence: ["Maintained a constructive tone."],
       overallFeedback: "Solid foundation shown."
     });
   }
@@ -255,6 +297,10 @@ class ResilientAIService {
     openaiKeys.forEach(k => this.openaiPool.push(new OpenAI_AIService(k)));
     console.log(`[AI INITIALIZE] OpenAI Keys Loaded: ${this.openaiPool.length}`);
 
+    this.resetRotation();
+  }
+
+  resetRotation() {
     this.currentGroqIndex = 0;
     this.currentClaudeIndex = 0;
     this.currentGeminiIndex = 0;
@@ -267,6 +313,9 @@ class ResilientAIService {
     const prompt = args[0];
     const isJson = args[1] === true;
 
+    // Always start from first key on new request
+    this.resetRotation();
+
     // Stage 0: Groq (FREE, LIGHTNING FAST, RELIABLE LLAMA 3)
     while (this.currentGroqIndex < this.groqPool.length) {
       const service = this.groqPool[this.currentGroqIndex];
@@ -276,7 +325,7 @@ class ResilientAIService {
         console.log(`[AI CONNECTED] ${this.activeSource.provider} (${this.activeSource.model})`);
         return res;
       } catch (e) {
-        console.warn(`[AI ROTATE] Groq Key ${this.currentGroqIndex + 1} Error: ${e.message}.`);
+        console.warn(`[AI ERROR] Groq Key ${this.currentGroqIndex + 1} Failed:`, e.message);
         this.currentGroqIndex++;
       }
     }
@@ -290,7 +339,7 @@ class ResilientAIService {
         console.log(`[AI CONNECTED] ${this.activeSource.provider} (${this.activeSource.model})`);
         return res;
       } catch (e) {
-        console.warn(`[AI ROTATE] Claude Key ${this.currentClaudeIndex + 1} Error: ${e.message}.`);
+        console.warn(`[AI ERROR] Claude Key ${this.currentClaudeIndex + 1} Failed:`, e.message);
         this.currentClaudeIndex++;
       }
     }
@@ -299,12 +348,12 @@ class ResilientAIService {
     while (this.currentGeminiIndex < this.geminiPool.length) {
       const service = this.geminiPool[this.currentGeminiIndex];
       try {
-        const res = (fnName === 'generateContent') ? await service.generateContent(prompt) : await service.generateContent(prompt);
+        const res = await service.generateContent(prompt);
         this.activeSource = { provider: 'Google Gemini', model: service.activeModel, keyIndex: this.currentGeminiIndex + 1, status: 'Active (Free)' };
         console.log(`[AI CONNECTED] ${this.activeSource.provider} (${this.activeSource.model})`);
         return res;
       } catch (e) {
-        console.warn(`[AI ROTATE] Gemini Key ${this.currentGeminiIndex + 1} Error: ${e.message}.`);
+        console.warn(`[AI ERROR] Gemini Key ${this.currentGeminiIndex + 1} Failed:`, e.message);
         this.currentGeminiIndex++;
       }
     }
@@ -318,7 +367,7 @@ class ResilientAIService {
         console.log(`[AI CONNECTED] ${this.activeSource.provider} (${this.activeSource.model})`);
         return res;
       } catch (e) {
-        console.warn(`[AI ROTATE] OpenAI Key ${this.currentOpenAIIndex + 1} Error: ${e.message}.`);
+        console.warn(`[AI ERROR] OpenAI Key ${this.currentOpenAIIndex + 1} Failed:`, e.message);
         this.currentOpenAIIndex++;
       }
     }

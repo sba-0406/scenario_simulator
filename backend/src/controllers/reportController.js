@@ -1,4 +1,5 @@
 const SimulationResponse = require('../models/SimulationResponse');
+const ChatSession = require('../models/ChatSession');
 const User = require('../models/User');
 
 // @desc    Get user report (self)
@@ -7,24 +8,44 @@ const User = require('../models/User');
 exports.getMyReport = async (req, res) => {
   try {
     const responses = await SimulationResponse.find({ user: req.user.id }).populate('scenario');
+    const dojoSessions = await ChatSession.find({
+      user: req.user.id,
+      status: 'completed',
+      finalReport: { $exists: true }
+    });
+
+    // Combine and sort by date
+    const history = [...responses, ...dojoSessions].sort((a, b) => {
+      const dateA = a.completedAt || a.createdAt;
+      const dateB = b.completedAt || b.createdAt;
+      return new Date(dateB) - new Date(dateA);
+    });
 
     // Aggregate data for report
-    // Example: Count observed competencies
     const stats = {
-      totalSimulations: responses.length,
+      totalSimulations: history.length,
       competenciesObserved: 0,
       competenciesMissed: 0
     };
 
-    // Simple aggregation logic
-    responses.forEach(r => {
-      r.competencyScores.forEach(c => {
-        if (c.status === 'Observed') stats.competenciesObserved++;
-        else stats.competenciesMissed++;
-      });
+    // Aggregate stats from both types
+    history.forEach(r => {
+      if (r.competencyScores && Array.isArray(r.competencyScores)) {
+        // Standard Simulation
+        r.competencyScores.forEach(c => {
+          if (c.status === 'Observed') stats.competenciesObserved++;
+          else stats.competenciesMissed++;
+        });
+      } else if (r.finalReport && r.finalReport.competencyScores) {
+        // Dojo Session
+        Object.values(r.finalReport.competencyScores).forEach(score => {
+          if (score >= 70) stats.competenciesObserved++;
+          else stats.competenciesMissed++;
+        });
+      }
     });
 
-    res.status(200).json({ success: true, data: { stats, history: responses } });
+    res.status(200).json({ success: true, data: { stats, history } });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }

@@ -14,4 +14,7 @@ router.post('/message', chatController.sendMessage);
 // Get session history (GET /api/chat/:id)
 router.get('/:id', chatController.getSession);
 
+// End session and get report (POST /api/chat/end)
+router.post('/end', chatController.endSession);
+
 module.exports = router;

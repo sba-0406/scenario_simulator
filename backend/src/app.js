@@ -11,6 +11,11 @@ dotenv.config({ path: path.join(__dirname, '../../.env') });
 const connectDB = require('./config/db');
 connectDB();
 
+console.log('[SYSTEM INIT] Environment Variables Checked:');
+console.log(` - GROQ_API_KEY: ${process.env.GROQ_API_KEY ? 'DETECTED' : 'MISSING'}`);
+console.log(` - GEMINI_API_KEY: ${process.env.GEMINI_API_KEY ? 'DETECTED' : 'MISSING'}`);
+console.log(` - PORT: ${process.env.PORT || 4000}`);
+
 // Register Models
 require('./models/User');
 require('./models/Rubric');
@@ -46,6 +51,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const userRoutes = require('./routes/userRoutes');
 const aiGenerationRoutes = require('./routes/aiGenerationRoutes');
 const chatRoutes = require('./routes/chatRoutes');
+const dojoRoutes = require('./routes/dojoRoutes');
 
 // Mount routers
 app.use('/api/auth', authRoutes);
@@ -56,6 +62,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/ai', aiGenerationRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/dojo', dojoRoutes);
 
 // View Routes (Simple rendering for now)
 app.get('/', (req, res) => res.render('login')); // Default to login

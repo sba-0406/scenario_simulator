@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Common links
             const links = [
                 { name: 'Dashboard', url: '/dashboard' },
+                { name: 'Leadership Dojo', url: '/dojo/roles' },
                 { name: 'My Reports', url: '/report' }
             ];
 

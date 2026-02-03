@@ -8,8 +8,13 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         :root {
             --bg-dark: #030712;
             --glass-panel: rgba(17, 24, 39, 0.7);
@@ -22,79 +27,124 @@
         }
 
         body {
-            background-color: var(--bg-dark);
-            background-image:
-                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 20%),
-                radial-gradient(circle at 90% 80%, rgba(244, 63, 94, 0.1) 0%, transparent 20%);
-            color: var(--text-main);
             font-family: 'Outfit', sans-serif;
-            height: 100vh;
-            margin: 0;
+            background: var(--bg-dark);
+            color: var(--text-main);
             overflow: hidden;
-            display: flex;
-            flex-direction: column;
+            height: 100vh;
         }
 
-        /* Glassmorphism Utilities */
-        .glass {
-            background: var(--glass-panel);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--glass-border);
-        }
-
-        /* Header */
+        /* FIXED HEADER - 60px */
         .header {
-            padding: 15px 30px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: var(--bg-dark);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 0 30px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid var(--glass-border);
-            z-index: 10;
+            z-index: 1000;
         }
 
         .brand {
             font-weight: 700;
-            letter-spacing: -0.5px;
             display: flex;
             align-items: center;
             gap: 10px;
         }
 
-        .live-badge {
-            font-size: 0.7em;
-            background: rgba(16, 185, 129, 0.2);
-            color: var(--neon-success);
-            padding: 4px 8px;
+        .version-badge {
+            font-size: 0.6em;
+            background: #334155;
+            padding: 2px 6px;
             border-radius: 4px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            animation: pulse 2s infinite;
+            margin-left: 10px;
+            color: #94a3b8;
         }
 
-        /* Main Grid */
-        .arena-grid {
+        /* FIXED INPUT ZONE - 80px - CENTER COLUMN ONLY */
+        .input-zone {
+            position: fixed;
+            bottom: 0;
+            left: 300px;
+            /* Match left panel width */
+            right: 300px;
+            /* Match right panel width */
+            height: 80px;
+            background: #0f172a;
+            border-top: 1px solid var(--glass-border);
+            padding: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .input-zone input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1em;
+        }
+
+        .input-zone input:focus {
+            outline: none;
+            border-color: var(--neon-accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .send-btn {
+            background: var(--neon-accent);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn:hover {
+            background: #4f46e5;
+            transform: scale(1.05);
+        }
+
+        /* MAIN CONTENT - Between header and input */
+        .main-content {
+            position: fixed;
+            top: 60px;
+            bottom: 80px;
+            left: 0;
+            right: 0;
             display: grid;
-            grid-template-columns: 320px 1fr 320px;
-            height: 100%;
+            grid-template-columns: 300px 1fr 300px;
             overflow: hidden;
         }
 
-        /* Left Panel: Persona Profile */
+        /* LEFT PANEL */
         .panel-left {
-            padding: 25px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
+            background: rgba(0, 0, 0, 0.3);
             border-right: 1px solid var(--glass-border);
+            padding: 25px;
+            overflow-y: auto;
         }
 
         .avatar-container {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
             position: relative;
-            width: 120px;
-            height: 120px;
-            margin: 0 auto;
         }
 
         .avatar-img {
@@ -105,36 +155,23 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 3em;
-            box-shadow: 0 0 30px rgba(99, 102, 241, 0.3);
-            border: 3px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .mood-ring {
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            border: 2px dashed var(--neon-danger);
-            animation: spin 10s linear infinite;
-            opacity: 0.7;
+            font-size: 2.5em;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
         }
 
         .persona-info h2 {
-            margin: 0;
-            font-size: 1.5em;
             text-align: center;
-            background: linear-gradient(to right, #fff, #94a3b8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+            font-size: 1.3em;
         }
 
         .persona-role {
             text-align: center;
             color: var(--neon-accent);
-            font-size: 0.9em;
-            letter-spacing: 1px;
+            font-size: 0.85em;
             text-transform: uppercase;
-            margin-top: 5px;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
         }
 
         .context-card {
@@ -145,148 +182,82 @@
             line-height: 1.6;
             color: var(--text-muted);
             border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: 15px;
         }
 
-        /* Center Panel: Chat */
+        .context-card h4 {
+            color: var(--text-main);
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .context-card strong {
+            color: var(--neon-accent);
+        }
+
+        /* CENTER PANEL - CHAT */
         .panel-center {
-            display: flex;
-            flex-direction: column;
-            position: relative;
             background: rgba(0, 0, 0, 0.2);
-        }
-
-        .chat-feed {
-            flex: 1;
-            padding: 40px;
             overflow-y: auto;
+            padding: 30px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
-            scroll-behavior: smooth;
+            gap: 15px;
         }
 
         .msg {
-            max-width: 75%;
-            padding: 16px 22px;
-            border-radius: 20px;
-            font-size: 1em;
-            line-height: 1.6;
-            position: relative;
-            animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            max-width: 70%;
+            padding: 14px 20px;
+            border-radius: 18px;
+            animation: fadeIn 0.3s ease;
         }
 
         .msg.ai {
             align-self: flex-start;
             background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9));
             border: 1px solid rgba(255, 255, 255, 0.05);
-            border-bottom-left-radius: 4px;
             color: #e2e8f0;
-        }
-
-        .msg.ai::before {
-            content: '';
-            position: absolute;
-            left: -4px;
-            top: 20px;
-            height: 15px;
-            width: 4px;
-            background: var(--neon-danger);
-            border-radius: 2px;
-            box-shadow: 0 0 10px var(--neon-danger);
         }
 
         .msg.user {
             align-self: flex-end;
             background: linear-gradient(135deg, #4f46e5, #6366f1);
             color: white;
-            border-bottom-right-radius: 4px;
-            box-shadow: 0 5px 20px rgba(79, 70, 229, 0.3);
         }
 
-        .input-zone {
-            padding: 25px;
-            background: var(--glass-panel);
-            border-top: 1px solid var(--glass-border);
-            display: flex;
-            gap: 15px;
-            z-index: 20;
+        .typing {
+            color: var(--text-muted);
+            font-style: italic;
+            opacity: 0.6;
+            padding: 10px;
         }
 
-        input[type="text"] {
-            flex: 1;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: white;
-            padding: 16px 20px;
-            border-radius: 12px;
-            font-family: inherit;
-            font-size: 1em;
-            transition: all 0.3s ease;
-        }
-
-        input[type="text"]:focus {
-            outline: none;
-            border-color: var(--neon-accent);
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
-            background: rgba(0, 0, 0, 0.5);
-        }
-
-        .send-btn {
-            background: var(--neon-accent);
-            color: white;
-            border: none;
-            width: 55px;
-            height: 55px;
-            border-radius: 12px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.2em;
-            transition: transform 0.2s;
-        }
-
-        .send-btn:hover {
-            transform: scale(1.05);
-            background: #4f46e5;
-        }
-
-        /* Right Panel: Analytics HUD */
+        /* RIGHT PANEL */
         .panel-right {
+            background: rgba(0, 0, 0, 0.3);
             border-left: 1px solid var(--glass-border);
-            padding: 0;
-            display: flex;
-            flex-direction: column;
+            padding: 25px;
+            overflow-y: auto;
         }
 
         .hud-header {
-            padding: 20px;
-            font-size: 0.8em;
+            font-size: 0.75em;
             text-transform: uppercase;
             letter-spacing: 1.5px;
             color: var(--text-muted);
-            border-bottom: 1px solid var(--glass-border);
-            background: rgba(0, 0, 0, 0.2);
-        }
-
-        .metrics-container {
-            padding: 25px;
-            display: flex;
-            flex-direction: column;
-            gap: 30px;
+            margin-bottom: 20px;
         }
 
         .metric-group {
-            position: relative;
+            margin-bottom: 25px;
         }
 
         .metric-label {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             font-size: 0.9em;
-            color: #cbd5e1;
         }
 
         .metric-val {
@@ -295,84 +266,22 @@
         }
 
         .bar-bg {
-            height: 8px;
+            height: 6px;
             background: rgba(255, 255, 255, 0.05);
-            border-radius: 4px;
+            border-radius: 3px;
             overflow: hidden;
         }
 
         .bar-fill {
             height: 100%;
-            background: var(--neon-success);
             width: 0%;
-            transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-            position: relative;
+            transition: width 0.6s ease;
         }
 
-        .bar-fill::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            right: 0;
-            bottom: 0;
-            width: 5px;
-            background: rgba(255, 255, 255, 0.5);
-            box-shadow: 0 0 10px white;
-        }
-
-        .ai-insight-box {
-            margin-top: auto;
-            padding: 25px;
-            background: rgba(99, 102, 241, 0.05);
-            border-top: 1px solid var(--glass-border);
-        }
-
-        .insight-text {
-            color: #a5b4fc;
-            font-size: 0.95em;
-            line-height: 1.6;
-            font-style: italic;
-        }
-
-        /* Loading */
-        .typing {
-            display: flex;
-            gap: 5px;
-            padding: 10px 15px;
-            opacity: 0.5;
-            font-style: italic;
-            font-size: 0.9em;
-            color: var(--text-muted);
-        }
-
-        @keyframes pulse {
-            0% {
-                opacity: 0.5;
-            }
-
-            50% {
-                opacity: 1;
-            }
-
-            100% {
-                opacity: 0.5;
-            }
-        }
-
-        @keyframes spin {
-            from {
-                transform: rotate(0deg);
-            }
-
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes fadeInUp {
+        @keyframes fadeIn {
             from {
                 opacity: 0;
-                transform: translateY(20px);
+                transform: translateY(10px);
             }
 
             to {
@@ -383,25 +292,23 @@
     </style>
 </head>
 
-<body class="glass">
-
-    <!-- Header -->
-    <header class="header">
+<body>
+    <!-- FIXED HEADER -->
+    <div class="header">
         <div class="brand">
-            <span style="font-size: 1.5em;">🥋</span> DOJO <span style="opacity: 0.5;">//</span> SIMULATION
+            <span style="font-size: 1.5em;">🥋</span> DOJO // SIMULATION <span class="version-badge">v3.0</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 20px;">
-            <div class="live-badge">● Live Session</div>
-            <button onclick="window.location.href='/dashboard'"
-                style="background:none; border:1px solid #334155; color:#94a3b8; padding:8px 16px; border-radius:6px; cursor:pointer; transition:0.2s;">Exit</button>
-        </div>
-    </header>
+        <button onclick="window.location.href='/dashboard'"
+            style="background:none; border:1px solid #334155; color:#94a3b8; padding:8px 16px; border-radius:6px; cursor:pointer;">
+            Exit
+        </button>
+    </div>
 
-    <div class="arena-grid">
-        <!-- LEFT: Persona -->
-        <aside class="panel-left glass">
+    <!-- MAIN CONTENT GRID -->
+    <div class="main-content">
+        <!-- LEFT: Persona Info -->
+        <div class="panel-left">
             <div class="avatar-container">
-                <div class="mood-ring"></div>
                 <div class="avatar-img" id="personaInitials">?</div>
             </div>
             <div class="persona-info">
@@ -409,84 +316,71 @@
                 <div class="persona-role" id="personaRole">Initializing...</div>
             </div>
 
-            <div style="margin-top: 20px;">
-                <label
-                    style="color:var(--text-muted); font-size:0.75em; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:8px;">Current
-                    Mood</label>
-                <div style="display:flex; align-items:center; gap:10px; font-size:1.1em; color:var(--text-main);">
-                    <span id="personaMoodIcon">😐</span>
-                    <span id="personaMoodText">Neutral</span>
+            <div class="context-card">
+                <h4>📂 Mission Briefing</h4>
+                <div style="margin-bottom:10px;">
+                    <strong>Situation:</strong>
+                    <p style="margin:4px 0;" id="missionSituation">Loading...</p>
+                </div>
+                <div style="margin-bottom:10px;">
+                    <strong>Objective:</strong>
+                    <p style="margin:4px 0;" id="missionObjective">Loading...</p>
+                </div>
+                <div>
+                    <strong style="color:var(--neon-danger);">Stakes:</strong>
+                    <p style="margin:4px 0;" id="missionStakes">Loading...</p>
                 </div>
             </div>
+        </div>
 
-            <div class="context-card" id="personaContext">
-                Loading secure context...
-            </div>
-        </aside>
-
-        <!-- CENTER: Chat -->
-        <main class="panel-center">
-            <div class="chat-feed" id="messagesList">
-                <!-- Messages Injected Here -->
-            </div>
-
+        <!-- CENTER: Chat Feed -->
+        <div class="panel-center" id="messagesList">
+            <!-- Messages appear here -->
             <div class="typing" id="typingIndicator" style="display: none;">
-                <span class="animate__animated animate__flash animate__infinite">typing...</span>
+                AI is typing...
             </div>
+        </div>
 
-            <div class="input-zone">
-                <input type="text" id="chatInput" placeholder="Type your response..." autocomplete="off">
-                <button class="send-btn" onclick="sendUserMessage()">➤</button>
-            </div>
-        </main>
-
-        <!-- RIGHT: HUD -->
-        <aside class="panel-right glass">
+        <!-- RIGHT: Analytics -->
+        <div class="panel-right">
             <div class="hud-header">Real-Time Analytics</div>
-
-            <div class="metrics-container">
-                <div class="metric-group">
-                    <div class="metric-label">
-                        <span>Empathy</span>
-                        <span class="metric-val" id="empathyScore">0%</span>
-                    </div>
-                    <div class="bar-bg">
-                        <div class="bar-fill" id="empathyBar" style="background: var(--neon-accent);"></div>
-                    </div>
+            <div class="metric-group">
+                <div class="metric-label">
+                    <span>Empathy</span>
+                    <span class="metric-val" id="empathyScore">0%</span>
                 </div>
-
-                <div class="metric-group">
-                    <div class="metric-label">
-                        <span>Professionalism</span>
-                        <span class="metric-val" id="proScore">0%</span>
-                    </div>
-                    <div class="bar-bg">
-                        <div class="bar-fill" id="proBar" style="background: var(--neon-success);"></div>
-                    </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" id="empathyBar" style="background: var(--neon-accent);"></div>
                 </div>
             </div>
-
-            <div class="ai-insight-box">
-                <div style="font-size:0.8em; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">AI
-                    Coach Insight</div>
-                <div class="insight-text" id="aiInsight">
-                    "Waiting for your first move..."
+            <div class="metric-group">
+                <div class="metric-label">
+                    <span>Professionalism</span>
+                    <span class="metric-val" id="proScore">0%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" id="proBar" style="background: var(--neon-success);"></div>
                 </div>
             </div>
-        </aside>
+        </div>
+    </div>
+
+    <!-- FIXED INPUT ZONE -->
+    <div class="input-zone">
+        <input type="text" id="chatInput" placeholder="Type your response..." autocomplete="off">
+        <button class="send-btn" onclick="sendUserMessage()">➤</button>
+        <button onclick="endSession()"
+            style="background:#dc2626; color:white; border:none; padding:12px 20px; border-radius:8px; cursor:pointer; font-size:0.9em;">
+            End Session
+        </button>
     </div>
 
     <script>
-        // Use a self-executing function to avoid global scope pollution if loaded multiple times
         (function () {
             const sessionId = '<%= sessionId %>';
             const chatInput = document.getElementById('chatInput');
 
-            // Load Sounds (Optional)
-            const msgSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-small.mp3');
-
             document.addEventListener('DOMContentLoaded', loadSession);
-
             chatInput.addEventListener('keypress', (e) => {
                 if (e.key === 'Enter') sendUserMessage();
             });
@@ -510,22 +404,15 @@
                 document.getElementById('personaName').textContent = persona.name;
                 document.getElementById('personaRole').textContent = persona.role;
                 document.getElementById('personaInitials').textContent = persona.name.charAt(0);
-                document.getElementById('personaContext').textContent = persona.instructions;
 
-                // Mood Logic
-                const moodMap = { 'Frustrated': '😠', 'Happy': '😊', 'Angry': '😡', 'Confused': '😕', 'Panicked': '😱' };
-                const icon = moodMap[persona.mood] || '😐';
-                document.getElementById('personaMoodIcon').textContent = icon;
-                document.getElementById('personaMoodText').textContent = persona.mood;
-
-                // Color Shift based on Mood
-                const ring = document.querySelector('.mood-ring');
-                if (persona.mood === 'Angry' || persona.mood === 'Frustrated') {
-                    ring.style.borderColor = 'var(--neon-danger)';
-                    ring.style.animationDuration = '2s'; // Fast spin
+                if (persona.briefing && typeof persona.briefing === 'object') {
+                    document.getElementById('missionSituation').textContent = persona.briefing.situation;
+                    document.getElementById('missionObjective').textContent = persona.briefing.objective;
+                    document.getElementById('missionStakes').textContent = persona.briefing.stakes;
                 } else {
-                    ring.style.borderColor = 'var(--neon-success)';
-                    ring.style.animationDuration = '10s'; // Slow spin
+                    document.getElementById('missionSituation').textContent = persona.instructions || 'No context available.';
+                    document.getElementById('missionObjective').textContent = 'Survive the conversation.';
+                    document.getElementById('missionStakes').textContent = 'Unknown.';
                 }
             }
 
@@ -534,10 +421,8 @@
                 div.className = `msg ${msg.sender}`;
                 div.textContent = msg.text;
                 document.getElementById('messagesList').appendChild(div);
-                msgSound.play().catch(e => { }); // Play sound if allowed
             }
 
-            // Expose function globally for the button click
             window.sendUserMessage = async function () {
                 const text = chatInput.value.trim();
                 if (!text) return;
@@ -545,9 +430,6 @@
                 renderMessage({ sender: 'user', text });
                 chatInput.value = '';
                 scrollToBottom();
-
-                const typing = document.getElementById('typingIndicator');
-                typing.style.display = 'flex';
 
                 try {
                     const res = await fetch('/api/chat/message', {
@@ -559,40 +441,95 @@
 
                     const data = await res.json();
                     if (data.success) {
-                        typing.style.display = 'none';
                         renderMessage({ sender: 'ai', text: data.data.message });
                         updateAnalytics(data.data.analysis);
                         scrollToBottom();
                     }
                 } catch (err) {
-                    typing.style.display = 'none';
+                    console.error(err);
                 }
             };
 
             function updateAnalytics(analysis) {
                 if (!analysis) return;
-                const empathy = analysis.empathy || 0;
-                const pro = analysis.professionalism || 0;
-
-                document.getElementById('empathyScore').textContent = `${empathy}%`;
-                document.getElementById('empathyBar').style.width = `${empathy}%`;
-
-                document.getElementById('proScore').textContent = `${pro}%`;
-                document.getElementById('proBar').style.width = `${pro}%`;
-
-                if (analysis.notes) {
-                    const insight = document.getElementById('aiInsight');
-                    insight.style.opacity = 0;
-                    setTimeout(() => {
-                        insight.textContent = `"${analysis.notes}"`;
-                        insight.style.opacity = 1;
-                    }, 300);
-                }
+                document.getElementById('empathyScore').textContent = `${analysis.empathy || 0}%`;
+                document.getElementById('empathyBar').style.width = `${analysis.empathy || 0}%`;
+                document.getElementById('proScore').textContent = `${analysis.professionalism || 0}%`;
+                document.getElementById('proBar').style.width = `${analysis.professionalism || 0}%`;
             }
 
             function scrollToBottom() {
                 const list = document.getElementById('messagesList');
                 list.scrollTop = list.scrollHeight;
+            }
+
+            window.endSession = async function () {
+                if (!confirm('End this session? You will receive a performance report.')) return;
+
+                try {
+                    const res = await fetch('/api/chat/end', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId }),
+                        credentials: 'include'
+                    });
+
+                    const data = await res.json();
+                    if (data.success) {
+                        showReport(data.data);
+                    } else {
+                        alert('Failed to end session');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Error ending session');
+                }
+            };
+
+            function showReport(report) {
+                const html = `
+                    <div style="position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:10000; display:flex; align-items:center; justify-content:center; padding:20px;">
+                        <div style="background:#1e293b; border-radius:20px; padding:40px; max-width:500px; width:100%; box-shadow:0 10px 40px rgba(0,0,0,0.5);">
+                            <h2 style="text-align:center; margin-bottom:10px; color:#fff;">🎯 Session Complete</h2>
+                            <p style="text-align:center; color:#94a3b8; margin-bottom:30px;">Your Performance Report</p>
+                            
+                            <div style="background:rgba(99,102,241,0.1); padding:20px; border-radius:12px; margin-bottom:20px;">
+                                <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                                    <span style="color:#cbd5e1;">Empathy:</span>
+                                    <span style="color:#10b981; font-weight:700;">${report.performance.empathy}%</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                                    <span style="color:#cbd5e1;">Professionalism:</span>
+                                    <span style="color:#10b981; font-weight:700;">${report.performance.professionalism}%</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span style="color:#cbd5e1;">Messages Sent:</span>
+                                    <span style="color:#fff; font-weight:700;">${report.performance.messageCount}</span>
+                                </div>
+                            </div>
+                            
+                            <div style="text-align:center; margin-bottom:20px;">
+                                <div style="font-size:4em; margin-bottom:10px;">${getGradeEmoji(report.grade)}</div>
+                                <div style="font-size:2em; font-weight:700; color:#fff;">Grade: ${report.grade}</div>
+                            </div>
+                            
+                            <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:10px; margin-bottom:25px;">
+                                <p style="color:#cbd5e1; font-size:0.95em; line-height:1.6; margin:0;">${report.feedback}</p>
+                            </div>
+                            
+                            <button onclick="window.location.href='/dashboard'" 
+                                style="width:100%; background:#6366f1; color:white; border:none; padding:14px; border-radius:10px; cursor:pointer; font-size:1em; font-weight:600;">
+                                Return to Dashboard
+                            </button>
+                        </div>
+                    </div>
+                `;
+                document.body.insertAdjacentHTML('beforeend', html);
+            }
+
+            function getGradeEmoji(grade) {
+                const map = { 'A': '🏆', 'B': '✨', 'C': '👍', 'D': '📈', 'F': '💪' };
+                return map[grade] || '📊';
             }
         })();
     </script>

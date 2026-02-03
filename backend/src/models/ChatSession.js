@@ -16,7 +16,12 @@ const ChatSessionSchema = new mongoose.Schema({
         name: { type: String, required: true }, // e.g. 'Sarah'
         role: { type: String, required: true }, // e.g. 'Senior Developer'
         mood: { type: String, required: true }, // e.g. 'Frustrated'
-        instructions: { type: String } // Hidden system prompt instructions
+        instructions: { type: String }, // Backwards compatibility
+        briefing: {
+            situation: String,
+            objective: String,
+            stakes: String
+        }
     },
     messages: [{
         sender: { type: String, enum: ['user', 'ai'], required: true },
@@ -34,10 +39,48 @@ const ChatSessionSchema = new mongoose.Schema({
         enum: ['active', 'completed', 'abandoned'],
         default: 'active'
     },
+    scenarioProgress: {
+        currentScenario: { type: Number, default: 1 }, // 1, 2, or 3
+        totalScenarios: { type: Number, default: 3 },
+        scenarios: [{
+            scenarioNumber: Number,
+            stakeholder: String,  // e.g. 'Angry Client', 'Team Member'
+            description: String,
+            status: {
+                type: String,
+                enum: ['pending', 'in-progress', 'resolved', 'failed'],
+                default: 'pending'
+            },
+            startedAt: Date,
+            completedAt: Date,
+            moodLevel: { type: Number, default: 50 }, // 0-100 (0=furious, 100=satisfied)
+            resolution: { type: String, enum: ['success', 'timeout', 'skipped', null], default: null }
+        }]
+    },
     metrics: {
-        averageEmpathy: { type: Number, default: 0 },
-        averageProfessionalism: { type: Number, default: 0 },
+        // Role-specific competencies (6 per role)
+        // These are dynamically named based on role but stored generically
+        competency1: { type: Number, default: 0 },
+        competency2: { type: Number, default: 0 },
+        competency3: { type: Number, default: 0 },
+        competency4: { type: Number, default: 0 },
+        competency5: { type: Number, default: 0 },
+        competency6: { type: Number, default: 0 },
+        averageScore: { type: Number, default: 0 },
         messageCount: { type: Number, default: 0 }
+    },
+    completedAt: Date,
+    finalReport: {
+        roleAssessed: String,
+        scenariosCompleted: Number,
+        competencyScores: Object,  // Role-specific competency names mapped to scores
+        roleRequirements: Object,   // Expected scores for this role
+        gapAnalysis: {
+            strengths: [String],
+            improvements: [String]
+        },
+        overallGrade: String,
+        recommendation: String
     }
 }, {
     timestamps: true

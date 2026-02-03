@@ -18,7 +18,8 @@ exports.startSession = async (req, res) => {
                 name: personaData.name,
                 role: personaData.role,
                 mood: personaData.mood,
-                instructions: personaData.context
+                briefing: personaData.briefing, // Pass the structured mission
+                instructions: JSON.stringify(personaData.briefing) // Fallback context
             },
             messages: [{
                 sender: 'ai',
@@ -110,3 +111,71 @@ exports.getSession = async (req, res) => {
         res.status(500).json({ success: false, error: 'Failed to retrieve session' });
     }
 };
+
+// End Session and Generate Final Report
+exports.endSession = async (req, res) => {
+    try {
+        const { sessionId } = req.body;
+        const session = await ChatSession.findById(sessionId);
+
+        if (!session) return res.status(404).json({ success: false, error: 'Session not found' });
+        if (session.user.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ success: false, error: 'Unauthorized' });
+        }
+
+        // Mark as complete
+        session.status = 'completed';
+        session.completedAt = new Date();
+
+        // Generate Final Summary
+        const report = {
+            sessionId: session._id,
+            persona: {
+                name: session.persona.name,
+                role: session.persona.role,
+                archetype: session.archetype.type
+            },
+            performance: {
+                empathy: Math.round(session.metrics.averageEmpathy),
+                professionalism: Math.round(session.metrics.averageProfessionalism),
+                messageCount: session.metrics.messageCount,
+                duration: Math.round((session.completedAt - session.createdAt) / 60000) // minutes
+            },
+            grade: getGrade(session.metrics.averageEmpathy, session.metrics.averageProfessionalism),
+            feedback: generateFeedback(session.metrics.averageEmpathy, session.metrics.averageProfessionalism)
+        };
+
+        session.finalReport = report;
+        await session.save();
+
+        res.status(200).json({ success: true, data: report });
+    } catch (err) {
+        console.error('End Session Error:', err);
+        res.status(500).json({ success: false, error: 'Failed to end session' });
+    }
+};
+
+// Helper: Calculate Grade
+function getGrade(empathy, professionalism) {
+    const avg = (empathy + professionalism) / 2;
+    if (avg >= 80) return 'A';
+    if (avg >= 70) return 'B';
+    if (avg >= 60) return 'C';
+    if (avg >= 50) return 'D';
+    return 'F';
+}
+
+// Helper: Generate Feedback
+function generateFeedback(empathy, professionalism) {
+    const feedback = [];
+
+    if (empathy >= 75) feedback.push('Excellent emotional awareness');
+    else if (empathy >= 50) feedback.push('Moderate empathy shown');
+    else feedback.push('Consider acknowledging emotions more');
+
+    if (professionalism >= 75) feedback.push('Maintained strong professional tone');
+    else if (professionalism >= 50) feedback.push('Generally professional');
+    else feedback.push('Work on maintaining composure');
+
+    return feedback.join('. ') + '.';
+}
